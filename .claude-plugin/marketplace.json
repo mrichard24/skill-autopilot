@@ -1,0 +1,12 @@
+{
+  "name": "skill-autopilot",
+  "description": "You install skills, Claude picks them.",
+  "owner": { "name": "mrichard24", "url": "https://github.com/mrichard24" },
+  "plugins": [
+    {
+      "name": "skill-autopilot",
+      "description": "Makes Claude check your installed skills before each kind of work, so you never have to remember their names.",
+      "source": "./"
+    }
+  ]
+}
