@@ -4,7 +4,20 @@
 
 You shouldn't have to know every skill you have and when to call it. Installing a skill only puts it on a list that Claude may or may not check, so good skills sit unused or load halfway through the job.
 
-Skill Autopilot is a small Claude Code plugin that tells Claude to check that list before it starts a task, and again when the work changes, such as from backend to UI. Claude loads the best match and tells you in one line which skill it is using.
+Skill Autopilot is a small Claude Code plugin that tells Claude to check that list before it starts a task, and again when the work changes, such as from backend to UI.
+
+## Does it work?
+
+In a small test, Claude was asked to do jobs that include a web page without mentioning design. This is how often it loaded a design skill before its first page edit went through:
+
+| | Loaded a design skill in time |
+|---|---|
+| Without the plugin | 0 of 14 |
+| With the plugin | 14 of 15 |
+
+In the one miss, Claude checked the list and decided a small internal page needed no design skill. On a small bug fix, neither side loaded a design skill (3 runs each).
+
+This was one model (Claude Sonnet 5), three UI requests, five runs each and eight design skills installed. One more run without the plugin stopped to ask a question, so it is not counted. The test measured whether a skill was loaded, not whether the result was better.
 
 ## Install
 
@@ -17,25 +30,36 @@ In Claude Code, send these as two separate messages:
 /plugin install skill-autopilot@skill-autopilot
 ```
 
+The hook needs [Node.js](https://nodejs.org) on your PATH. Without it, you still get the session rule, but not the pause described below.
+
 Then start a new session and ask for things in plain words. New skills are covered automatically.
 
 ## What it does on your machine
 
 - One [skill](skills/skill-autopilot/SKILL.md): the rules for when to check and how to choose.
-- One [hook](hooks/hooks.json): prints that file into Claude's context when a session starts, resumes, clears or compacts. Without it, Claude would have to remember to load the skill that reminds it to load skills.
+- Two [hooks](hooks/hooks.json):
+  - **At session start**, it prints that file into Claude's context.
+  - **Before the first edit of each kind** (web page or app UI, tests, deployment, database), it [pauses the edit once](hooks/check-skills.js) and tells Claude to check your skills. Claude then loads one, or repeats the edit and it goes through.
 
-It makes no network calls, writes no files and collects nothing.
+It makes no network calls and collects nothing. To remember which kinds it has checked, it writes empty marker files to a `skill-autopilot` folder in your system's temp directory.
 
 ## Limits
 
 - This is an instruction, not a guarantee. If Claude misses a skill, say "check your skills".
 - It can only pick from skills you have installed, and it relies on their descriptions. A vague description is easy to miss.
-- Subagents do not receive the rule.
+- Each pause costs one repeated edit, up to four per session.
+- Edits made through shell commands or by subagents are not paused.
 
 ## Remove
 
 ```
 /plugin uninstall skill-autopilot@skill-autopilot
+```
+
+## Development
+
+```
+node --test
 ```
 
 ## License
