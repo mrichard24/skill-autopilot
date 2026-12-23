@@ -2,7 +2,7 @@
 
 **You install skills. Claude picks them.**
 
-![One request with six kinds of work. Without the plugin, 12 of 20 runs used every matching skill and some missed almost all of them. With Skill Autopilot 0.2, 11 of 12 runs did.](assets/demo.gif)
+![A real session: Claude starts a web page without its design skill, the edit is paused once, Claude loads the skill and writes a different page. Then one job with six kinds of work: without the plugin 12 of 20 runs used every skill, with it 11 of 12 did.](assets/demo.gif)
 
 You shouldn't have to know every skill you have and when to call it. Installing a skill only puts it on a list that Claude may or may not check, so good skills sit unused or load halfway through the job.
 
@@ -15,12 +15,12 @@ Claude does use skills on its own, but not reliably. These tests counted how oft
 | | Without the plugin | With version 0.2 |
 |---|---|---|
 | One big request, six kinds of work | 91 of 119 (76%) | 70 of 71 (99%) |
-| Requests that include a web page but never mention design | 0 of 17 | 15 of 15 |
+| Requests that include a web page but never mention design | 0 of 19 | 18 of 19 |
 | Short requests with one clearly matching skill | 21 of 21 | 20 of 21 |
 
 So on short, clear requests you may not need it. It helps when one kind of work is buried inside a bigger job. The six kinds were bug fixing, tests, database, API docs, a Python script and a container.
 
-The big request cost $0.25 on average with the plugin and $0.22 without (12 runs each). The extra comes from loading the missed skills and repeating paused edits. Runs with a web page can cost more, because Claude loads a design skill and does more work.
+The big request cost $0.25 on average with the plugin and $0.22 without (12 runs each). The extra comes from loading the missed skills and repeating paused edits. A small web page request cost about twice as much ($0.13 against $0.06, 4 and 2 runs), because Claude loads a design skill and rewrites the page.
 
 These are small tests on one model, Claude Sonnet 5. Apart from the web page test, they used short skills written for the purpose. They measure whether a skill was loaded, not whether the result was better.
 
