@@ -26,13 +26,21 @@ const kindOf = (file) => {
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
   if (input.session_id && !input.agent_id) {
-    const dir = path.join(os.tmpdir(), 'skill-autopilot', input.session_id.replace(/[^\w-]/g, ''));
+    // Private to the user: a shared temp folder would let others plant links here.
+    const home = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'skill-autopilot');
+    const dir = path.join(home, input.session_id.replace(/[^\w-]/g, ''));
     const loaded = path.join(dir, 'loaded');
-    fs.mkdirSync(loaded, { recursive: true });
+    if (fs.mkdirSync(loaded, { recursive: true, mode: 0o700 })) {
+      // First check of this session: clear out sessions untouched for 30 days.
+      for (const old of fs.readdirSync(home)) {
+        const stale = path.join(home, old);
+        if (Date.now() - fs.lstatSync(stale).mtimeMs > 30 * 864e5) fs.rmSync(stale, { recursive: true, force: true });
+      }
+    }
     const name = (s) => s.replace(/[^\w-]/g, '_');
 
     if (input.tool_name === 'Skill') {
-      if (!/skill-autopilot$/.test(input.tool_input.skill)) fs.writeFileSync(path.join(loaded, name(input.tool_input.skill)), '');
+      if (!/skill-autopilot$/.test(input.tool_input.skill)) fs.writeFileSync(path.join(loaded, name(input.tool_input.skill)), '', { flag: 'wx' });
     } else {
       const root = (input.cwd || '').replace(/\\/g, '/') + '/';
       const full = (input.tool_input.file_path || '').replace(/\\/g, '/');

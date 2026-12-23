@@ -1,13 +1,17 @@
-const { test } = require('node:test');
+const { after, test } = require('node:test');
 const assert = require('node:assert');
 const { spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const hook = path.join(__dirname, '..', 'hooks', 'check-skills.js');
+const config = fs.mkdtempSync(path.join(os.tmpdir(), 'autopilot-test-'));
+after(() => fs.rmSync(config, { recursive: true }));
 const run = (session_id, file_path, extra) => {
   const input = typeof file_path === 'string' ? JSON.stringify({ session_id, cwd: '/work/test/app', tool_input: { file_path }, ...extra }) : 'not json';
-  const r = spawnSync(process.execPath, [hook], { input, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [hook], { input, encoding: 'utf8', env: { ...process.env, CLAUDE_CONFIG_DIR: config } });
   assert.strictEqual(r.status, 0);
   return r.stdout.includes('"deny"');
 };
@@ -45,6 +49,15 @@ test('skips one pause for each skill already loaded', () => {
   assert.strictEqual(run(s, '/work/test/app/export.py'), true);
   load('skill-autopilot:skill-autopilot');
   assert.strictEqual(run(s, '/work/test/app/README.md'), true);
+});
+
+test('clears old sessions and keeps recent ones', () => {
+  const [old, recent] = ['old', 'recent'].map((n) => path.join(config, 'skill-autopilot', n));
+  for (const d of [old, recent]) fs.mkdirSync(d, { recursive: true });
+  fs.utimesSync(old, 0, 0);
+  run(randomUUID(), '/work/test/app/index.html');
+  assert.strictEqual(fs.existsSync(old), false);
+  assert.strictEqual(fs.existsSync(recent), true);
 });
 
 test('handles Windows paths', () => {

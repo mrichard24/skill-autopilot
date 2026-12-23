@@ -46,7 +46,7 @@ Then start a new session and ask for things in plain words. New skills are cover
   - **At session start**, it prints that file into Claude's context.
   - **Before the first edit of each kind of file** (UI, tests, database, deployment, docs, Python and so on), it [pauses the edit once](hooks/check-skills.js) and tells Claude to check your skills. Claude then loads one, or repeats the edit and it goes through. To save tokens, it skips the pause if Claude has just loaded a skill. Plain JavaScript and TypeScript, settings and data files are never paused.
 
-It makes no network calls and collects nothing. To remember what it has checked, it writes empty files, named after file kinds and loaded skills, to a `skill-autopilot` folder in your system's temp directory.
+It makes no network calls and collects nothing. To remember what it has checked, it writes empty files, named after file kinds and loaded skills, to `~/.claude/skill-autopilot`, and clears sessions older than 30 days.
 
 ## Limits
 
