@@ -41,14 +41,22 @@ test('covers any file type, including ones it has no name for', () => {
   assert.strictEqual(run(s, '/work/test/app/other.py'), false);
 });
 
-test('skips one pause for each skill already loaded', () => {
+test('a skill loaded just before an edit skips that pause only', () => {
   const s = randomUUID();
   const load = (skill) => run(s, '', { tool_name: 'Skill', tool_input: { skill } });
   assert.strictEqual(load('frontend-design:frontend-design'), false);
   assert.strictEqual(run(s, '/work/test/app/index.html'), false);
   assert.strictEqual(run(s, '/work/test/app/export.py'), true);
-  load('skill-autopilot:skill-autopilot');
+  // Loaded because of the pause: covers the retry, not the next kind.
+  load('python-scripts');
+  assert.strictEqual(run(s, '/work/test/app/export.py'), false);
   assert.strictEqual(run(s, '/work/test/app/README.md'), true);
+  // Used on plain JavaScript, so it does not cover the tests.
+  load('bug-hunting');
+  assert.strictEqual(run(s, '/work/test/app/server.js'), false);
+  assert.strictEqual(run(s, '/work/test/app/server.test.js'), true);
+  load('skill-autopilot:skill-autopilot');
+  assert.strictEqual(run(s, '/work/test/app/001.sql'), true);
 });
 
 test('clears old sessions and keeps recent ones', () => {

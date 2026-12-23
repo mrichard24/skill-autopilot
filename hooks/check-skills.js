@@ -38,27 +38,34 @@ try {
       }
     }
     const name = (s) => s.replace(/[^\w-]/g, '_');
+    const fresh = path.join(dir, 'fresh');
 
     if (input.tool_name === 'Skill') {
-      if (!/skill-autopilot$/.test(input.tool_input.skill)) fs.writeFileSync(path.join(loaded, name(input.tool_input.skill)), '', { flag: 'wx' });
+      const skill = input.tool_input.skill;
+      if (!/skill-autopilot$/.test(skill)) {
+        fs.writeFileSync(fresh, '');
+        fs.writeFileSync(path.join(loaded, name(skill)), '', { flag: 'wx' });
+      }
     } else {
+      // A paused file gets written twice, so a skill loaded just before an edit skips that edit's pause.
+      const justLoaded = fs.existsSync(fresh);
+      fs.rmSync(fresh, { force: true });
       const root = (input.cwd || '').replace(/\\/g, '/') + '/';
       const full = (input.tool_input.file_path || '').replace(/\\/g, '/');
       // Match inside the project only, so a parent folder called "test" does not count.
       const kind = kindOf(full.toLowerCase().startsWith(root.toLowerCase()) ? '/' + full.slice(root.length) : full);
       if (kind) {
         // wx throws if the marker exists, which means this kind was already checked.
-        fs.writeFileSync(path.join(dir, name(kind)), '', { flag: 'wx' });
-        // A paused file gets written twice, so a skill loaded since the last check covers one new kind.
-        const [fresh] = fs.readdirSync(loaded);
-        if (fresh) fs.unlinkSync(path.join(loaded, fresh));
-        else console.log(JSON.stringify({
+        fs.writeFileSync(path.join(dir, `kind-${name(kind)}`), '', { flag: 'wx' });
+        if (!justLoaded) console.log(JSON.stringify({
           hookSpecificOutput: {
             hookEventName: 'PreToolUse',
             permissionDecision: 'deny',
             permissionDecisionReason:
               `Skill Autopilot: this is the first ${kind} edit of the session, so it was paused once. ` +
-              'Check your available skills list for one that fits this kind of work. If one fits and is not loaded yet, ' +
+              'Check your available skills list for one that fits this kind of work. ' +
+              `Skills loaded so far this session: ${fs.readdirSync(loaded).join(', ') || 'none'}. ` +
+              'Seeing a skill in the list is not loading it. If one fits and is not loaded yet, ' +
               'load it with the Skill tool, tell the user in one line which skill you are using, and apply it to this edit. ' +
               'Then make the edit. If none fits, make the same edit again; it will go through.',
           },

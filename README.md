@@ -2,7 +2,7 @@
 
 **You install skills. Claude picks them.**
 
-![One request with six kinds of work. Without the plugin, 12 of 20 runs used every matching skill and some missed almost all of them. With Skill Autopilot 0.2, 8 of 8 runs used every skill.](assets/demo.gif)
+![One request with six kinds of work. Without the plugin, 12 of 20 runs used every matching skill and some missed almost all of them. With Skill Autopilot 0.2, 11 of 12 runs did.](assets/demo.gif)
 
 You shouldn't have to know every skill you have and when to call it. Installing a skill only puts it on a list that Claude may or may not check, so good skills sit unused or load halfway through the job.
 
@@ -14,13 +14,13 @@ Claude does use skills on its own, but not reliably. These tests counted how oft
 
 | | Without the plugin | With version 0.2 |
 |---|---|---|
-| One big request, six kinds of work | 91 of 119 (76%) | 48 of 48 |
-| Requests that include a web page but never mention design | 0 of 17 | 14 of 15 |
-| Short requests with one clearly matching skill | 21 of 21 | 21 of 21 |
+| One big request, six kinds of work | 91 of 119 (76%) | 70 of 71 (99%) |
+| Requests that include a web page but never mention design | 0 of 17 | 15 of 15 |
+| Short requests with one clearly matching skill | 21 of 21 | 20 of 21 |
 
 So on short, clear requests you may not need it. It helps when one kind of work is buried inside a bigger job. The six kinds were bug fixing, tests, database, API docs, a Python script and a container.
 
-Average cost of the big request was $0.22 both with and without the plugin (8 and 12 runs). Runs with a web page can cost more, because Claude loads a design skill and does more work.
+The big request cost $0.25 on average with the plugin and $0.22 without (12 runs each). The extra comes from loading the missed skills and repeating paused edits. Runs with a web page can cost more, because Claude loads a design skill and does more work.
 
 These are small tests on one model, Claude Sonnet 5. Apart from the web page test, they used short skills written for the purpose. They measure whether a skill was loaded, not whether the result was better.
 
@@ -44,7 +44,7 @@ Then start a new session and ask for things in plain words. New skills are cover
 - One [skill](skills/skill-autopilot/SKILL.md): the rules for when to check and how to choose.
 - Two [hooks](hooks/hooks.json):
   - **At session start**, it prints that file into Claude's context.
-  - **Before the first edit of each kind of file** (UI, tests, database, deployment, docs, Python and so on), it [pauses the edit once](hooks/check-skills.js) and tells Claude to check your skills. Claude then loads one, or repeats the edit and it goes through. To save tokens, it skips the pause if Claude has just loaded a skill. Plain JavaScript and TypeScript, settings and data files are never paused.
+  - **Before the first edit of each kind of file** (UI, tests, database, deployment, docs, Python and so on), it [pauses the edit once](hooks/check-skills.js) and tells Claude to check your skills. Claude then loads one, or repeats the edit and it goes through. To save tokens, it skips the pause if Claude loaded a skill just before that edit. Plain JavaScript and TypeScript, settings and data files are never paused.
 
 It makes no network calls and collects nothing. To remember what it has checked, it writes empty files, named after file kinds and loaded skills, to `~/.claude/skill-autopilot`, and clears sessions older than 30 days.
 
