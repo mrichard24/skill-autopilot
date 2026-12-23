@@ -1,6 +1,6 @@
 {
   "name": "skill-autopilot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "You install skills, Claude picks them. Makes Claude check your installed skills before each kind of work, so you never have to remember their names.",
   "author": { "name": "mrichard24", "url": "https://github.com/mrichard24" },
   "repository": "https://github.com/mrichard24/skill-autopilot",

@@ -9,30 +9,53 @@ const KINDS = [
   ['web page or app UI', /\.(html?|css|scss|sass|less|tsx|jsx|vue|svelte|astro)$/i],
   ['deployment', /(^|\/)(Dockerfile|(docker-)?compose[^/]*\.ya?ml)$|\.tf$|\/\.github\/workflows\//i],
   ['database', /\.sql$|\.prisma$/i],
+  ['documentation', /\.(mdx?|rst|adoc)$/i],
 ];
+// Not worth a pause: settings and data. Plain JavaScript rarely has
+// a matching skill, and pausing it taught Claude to dismiss the later pauses that matter.
+const SKIP = /\.(json|[cm]?[jt]s|lock|txt|env|ini|toml|csv|log)$/i;
+
+// Any other file type is its own kind, so skills for it get checked too.
+const kindOf = (file) => {
+  if (/\/\.claude\/(projects|plans)\//i.test(file)) return;
+  const known = KINDS.find(([, re]) => re.test(file));
+  if (known) return known[0];
+  if (!SKIP.test(file)) return /\.\w+$/.exec(file)?.[0].toLowerCase();
+};
 
 try {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
-  const root = (input.cwd || '').replace(/\\/g, '/') + '/';
-  const full = (input.tool_input.file_path || '').replace(/\\/g, '/');
-  // Match inside the project only, so a parent folder called "test" does not count.
-  const file = full.toLowerCase().startsWith(root.toLowerCase()) ? '/' + full.slice(root.length) : full;
-  const kind = KINDS.findIndex(([, re]) => re.test(file));
-  if (kind >= 0 && input.session_id && !input.agent_id) {
-    const dir = path.join(os.tmpdir(), 'skill-autopilot');
-    fs.mkdirSync(dir, { recursive: true });
-    // wx throws if the marker exists, which means this kind was already checked.
-    fs.writeFileSync(path.join(dir, `${input.session_id.replace(/[^\w-]/g, '')}-${kind}`), '', { flag: 'wx' });
-    console.log(JSON.stringify({
-      hookSpecificOutput: {
-        hookEventName: 'PreToolUse',
-        permissionDecision: 'deny',
-        permissionDecisionReason:
-          `Skill Autopilot: this is the first ${KINDS[kind][0]} edit of the session, so it was paused once. ` +
-          'Check your available skills list for one that fits this kind of work. If one fits and is not loaded yet, ' +
-          'load it with the Skill tool, tell the user in one line which skill you are using, and apply it to this edit. ' +
-          'Then make the edit. If none fits, make the same edit again; it will go through.',
-      },
-    }));
+  if (input.session_id && !input.agent_id) {
+    const dir = path.join(os.tmpdir(), 'skill-autopilot', input.session_id.replace(/[^\w-]/g, ''));
+    const loaded = path.join(dir, 'loaded');
+    fs.mkdirSync(loaded, { recursive: true });
+    const name = (s) => s.replace(/[^\w-]/g, '_');
+
+    if (input.tool_name === 'Skill') {
+      if (!/skill-autopilot$/.test(input.tool_input.skill)) fs.writeFileSync(path.join(loaded, name(input.tool_input.skill)), '');
+    } else {
+      const root = (input.cwd || '').replace(/\\/g, '/') + '/';
+      const full = (input.tool_input.file_path || '').replace(/\\/g, '/');
+      // Match inside the project only, so a parent folder called "test" does not count.
+      const kind = kindOf(full.toLowerCase().startsWith(root.toLowerCase()) ? '/' + full.slice(root.length) : full);
+      if (kind) {
+        // wx throws if the marker exists, which means this kind was already checked.
+        fs.writeFileSync(path.join(dir, name(kind)), '', { flag: 'wx' });
+        // A paused file gets written twice, so a skill loaded since the last check covers one new kind.
+        const [fresh] = fs.readdirSync(loaded);
+        if (fresh) fs.unlinkSync(path.join(loaded, fresh));
+        else console.log(JSON.stringify({
+          hookSpecificOutput: {
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'deny',
+            permissionDecisionReason:
+              `Skill Autopilot: this is the first ${kind} edit of the session, so it was paused once. ` +
+              'Check your available skills list for one that fits this kind of work. If one fits and is not loaded yet, ' +
+              'load it with the Skill tool, tell the user in one line which skill you are using, and apply it to this edit. ' +
+              'Then make the edit. If none fits, make the same edit again; it will go through.',
+          },
+        }));
+      }
+    }
   }
 } catch { /* already checked, or unreadable input: let the edit through */ }

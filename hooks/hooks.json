@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Skill|Write|Edit",
         "hooks": [
           {
             "type": "command",
