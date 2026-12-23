@@ -2,6 +2,8 @@
 
 **You install skills. Claude picks them.**
 
+![The same request run twice. Without the plugin, Claude writes a plain page and loads no skill. With it, the first page edit is paused once, Claude loads frontend-design, then writes a styled page.](assets/demo.gif)
+
 You shouldn't have to know every skill you have and when to call it. Installing a skill only puts it on a list that Claude may or may not check, so good skills sit unused or load halfway through the job.
 
 Skill Autopilot is a small Claude Code plugin that tells Claude to check that list before it starts a task, and again when the work changes, such as from backend to UI.
@@ -12,12 +14,12 @@ In a small test, Claude was asked to do jobs that include a web page without men
 
 | | Loaded a design skill in time |
 |---|---|
-| Without the plugin | 0 of 14 |
-| With the plugin | 14 of 15 |
+| Without the plugin | 0 of 17 |
+| With the plugin | 18 of 20 |
 
-In the one miss, Claude checked the list and decided a small internal page needed no design skill. On a small bug fix, neither side loaded a design skill (3 runs each).
+In both misses, Claude was told to check its skills and decided a small internal page needed no design skill. On a small bug fix, neither side loaded a design skill (3 runs each).
 
-This was one model (Claude Sonnet 5), three UI requests, five runs each and eight design skills installed. One more run without the plugin stopped to ask a question, so it is not counted. The test measured whether a skill was loaded, not whether the result was better.
+This was one model (Claude Sonnet 5), three web page requests and eight design skills installed. Each request ran five times per side, plus five extra full runs with the plugin and three without. One more run without the plugin stopped to ask a question, so it is not counted. The test measured whether a skill was loaded, not whether the result was better.
 
 ## Install
 
